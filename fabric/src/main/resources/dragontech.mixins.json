@@ -1,0 +1,29 @@
+{
+  "required": true,
+  "package": "io.github.dragon826307.dragontech.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ArgumentBuilderMixin",
+    "CommandNodeMixin",
+    "LiteralArgumentBuilderMixin",
+    "RequiredArgumentBuilderMixin",
+    "tick.ChunkHolderInvoker",
+    "tick.CommandFunctionManagerMixin",
+    "tick.EntityTrackerInvoker",
+    "tick.MinecraftServerMixin",
+    "tick.ServerChunkLoadingManagerAccessor",
+    "tick.ServerChunkManagerMixin",
+    "tick.ServerCommonNetworkHandlerAccessor",
+    "tick.ServerEntityManagerMixin",
+    "tick.ServerNetworkIoMixin",
+    "tick.ServerPlayNetworkHandlerMixin",
+    "tick.ServerTickManagerMixin",
+    "tick.ServerWorldMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+	}
+}

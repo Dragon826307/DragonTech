@@ -1,38 +1,38 @@
 {
 	"schemaVersion": 1,
-	"id": "draconictech",
+	"id": "dragontech",
 	"version": "${version}",
-	"name": "DraconicTech",
+	"name": "DragonTech",
 	"description": "",
 	"authors": [
 		"Dragon826307"
 	],
 	"contact": {
-		"homepage": "https://github.com/Dragon826307/DraconicTech",
-		"sources": "https://github.com/Dragon826307/DraconicTech"
+		"homepage": "https://github.com/Dragon826307/DragonTech",
+		"sources": "https://github.com/Dragon826307/DragonTech"
 	},
 	"license": "LGPL-3.0",
-	"icon": "assets/draconictech/icon.png",
+	"icon": "assets/dragontech/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"io.github.dragon826307.draconictech.DraconicTech"
+			"io.github.dragon826307.dragontech.DragonTech"
 		],
 		"client": [
-			"io.github.dragon826307.draconictech.client.DraconicTechClient"
+			"io.github.dragon826307.dragontech.client.DragonTechClient"
 		],
         "server": [
-			"io.github.dragon826307.draconictech.server.DraconicTechServer"
+			"io.github.dragon826307.dragontech.server.DragonTechServer"
         ]
 	},
 	"mixins": [
-		"draconictech.mixins.json",
+		"dragontech.mixins.json",
 		{
-			"config": "draconictech.client.mixins.json",
+			"config": "dragontech.client.mixins.json",
 			"environment": "client"
 		},
         {
-            "config": "draconictech.server.mixins.json",
+            "config": "dragontech.server.mixins.json",
             "environment": "server"
         }
 	],

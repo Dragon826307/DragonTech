@@ -10,7 +10,7 @@ version = "v" + project.mod_version.replaceAll("^v","")
 group = project.maven_group
 
 base {
-    archivesName = "draconictech"
+    archivesName = "dragontech"
 }
 
 repositories {
@@ -21,7 +21,7 @@ loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"draconictech" {
+		"dragontech" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}
@@ -34,15 +34,10 @@ dependencies {
 	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-
     compileOnly fileTree(dir: 'libs/client', include: ['*.jar'])
-
-    //checkerframework
     compileOnly "org.checkerframework:checker-util:4.2.1"
-
-    //lombok
-    compileOnly("org.projectlombok:lombok:1.18.48")
-    annotationProcessor("org.projectlombok:lombok:1.18.48")
+    compileOnly "org.projectlombok:lombok:1.18.48"
+    annotationProcessor "org.projectlombok:lombok:1.18.48"
 }
 
 afterEvaluate {
@@ -57,7 +52,7 @@ def generatedLangDir = layout.buildDirectory.dir("generated/lang_resources").get
 
 tasks.register('mergeFragmentedLang') {
     def javaSrcDir = file("src/main/java")
-    def resourcesLangDir = file("src/main/resources/assets/draconictech/lang")
+    def resourcesLangDir = file("src/main/resources/assets/dragontech/lang")
     inputs.dir(javaSrcDir)
     inputs.dir(resourcesLangDir).optional()
     outputs.dir(generatedLangDir)
@@ -91,7 +86,7 @@ tasks.register('mergeFragmentedLang') {
                 }
             }
         }
-        def targetLangDir = new File(generatedLangDir, "assets/draconictech/lang")
+        def targetLangDir = new File(generatedLangDir, "assets/dragontech/lang")
         targetLangDir.mkdirs()
         mergedLang.each { langName, translations ->
             def outFile = new File(targetLangDir, "${langName}.json")
