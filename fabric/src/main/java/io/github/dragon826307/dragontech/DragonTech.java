@@ -15,6 +15,7 @@ import java.lang.reflect.Method;
 import java.util.Objects;
 
 public class DragonTech implements ModInitializer {
+    //TODO
     public static final Text MOD_PREFIX = TextColorHelper.gradientColor("[Draconic Tech]",0xB061F0,0x371C82).styled(style -> style.withBold(true));
     public static final String MOD_NAME = "DragonTech";
 	public static final String MOD_ID = "dragontech";

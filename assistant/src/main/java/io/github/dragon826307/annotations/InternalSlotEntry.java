@@ -1,4 +1,4 @@
-package io.github.dragon826307.dragontech.annotations;
+package io.github.dragon826307.annotations;
 
 import java.lang.annotation.*;
 
