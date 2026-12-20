@@ -1,0 +1,23 @@
+plugins {
+    id "java-gradle-plugin"
+}
+
+group = "io.github.dragon826307"
+version = "1"
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation "org.ow2.asm:asm:9.11.1"
+}
+
+gradlePlugin {
+    plugins {
+        create("constantExpression") {
+            id = "constexpr-gradle-plugin"
+            implementationClass = "io.github.dragon826307.ConstantExpressionPlugin"
+        }
+    }
+}

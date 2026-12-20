@@ -1,4 +1,5 @@
 pluginManagement {
+    includeBuild "plugins/gradle/constexpr"
     repositories {
         maven {
             name = 'Fabric'

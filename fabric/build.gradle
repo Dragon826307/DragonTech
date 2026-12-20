@@ -4,6 +4,7 @@ import groovy.json.JsonOutput
 plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 	id 'maven-publish'
+    id "constexpr-gradle-plugin"
 }
 
 version = "v" + project.mod_version.replaceAll("^v","")
@@ -11,6 +12,10 @@ group = project.maven_group
 
 base {
     archivesName = "dragontech"
+}
+
+constantExpression {
+    writeSlotMap.set(true)
 }
 
 repositories {
