@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.server.MinecraftServer;
 
 public enum InitializePhase {
+    CLASS_REWRITER_INITIALIZATION,
     /**
      * 在{@code  DragonTechClient}初始化时触发，无上下文
      * <p>

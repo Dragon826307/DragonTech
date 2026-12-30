@@ -13,7 +13,6 @@ public class ServerConfigProjectManager extends ConfigProjectManager {
         if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
             return;
         }
-        register(ConfigProject.Server.values());
         loadToCacheFormFile(ConfigProject.Server.TYPE);
         ConfigProjectManager.onSave(ServerConfigProjectManager::saveALL);
     }

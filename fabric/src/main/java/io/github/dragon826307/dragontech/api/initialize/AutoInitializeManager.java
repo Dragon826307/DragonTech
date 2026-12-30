@@ -15,17 +15,17 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
 public final class AutoInitializeManager {
+    private static final int DEFAULT_PRIORITY = 1000;
     private static final int MAXIMUM_DEPENDENCY_DEPTH = 128;
     private static final String MINECRAFT_CLIENT_PACKAGE_PATH = "net/minecraft/client/";
     private static final Map<InitializePhase, List<Method>> REGISTERED_METHODS = new EnumMap<>(InitializePhase.class);
-
-    private static boolean initialized = false;
-    @SuppressWarnings("unused")
-    private static void scanAndRegister() {
-        if (initialized) return;
+    private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
+    public static void scanAndRegister() {
+        if (INITIALIZED.getAndSet(true)) return;
         long start = System.currentTimeMillis();
         for (ModContainer mod : FabricLoader.getInstance().getAllMods()) {
             if (!mod.getMetadata().getId().equals(DragonTech.MOD_ID)) {
@@ -60,11 +60,9 @@ public final class AutoInitializeManager {
             }
         }
         resolvePrioritiesAndSort();
-        initialized = true;
         DragonTech.LOGGER.info("Scan and register all methods in {} ms", System.currentTimeMillis() - start);
     }
-    @SuppressWarnings("unused")
-    private static void trigger(InitializePhase phase, Object... contexts) {
+    public static void trigger(InitializePhase phase, Object... contexts) {
         long start = System.currentTimeMillis();
         List<Method> methods = REGISTERED_METHODS.getOrDefault(phase, Collections.emptyList());
         for (Method method : methods) {
@@ -130,7 +128,7 @@ public final class AutoInitializeManager {
                 Class<?> declaringClass = method.getDeclaringClass();
                 computeClassMinPriority(declaringClass, phase, classMethodsMap, computedPriorityMap, classMinPriorityCache, visitingStack, visitingSet);
             }
-            methods.sort(Comparator.comparingInt(m -> computedPriorityMap.getOrDefault(m, 1000)));
+            methods.sort(Comparator.comparingInt(m -> computedPriorityMap.getOrDefault(m, DEFAULT_PRIORITY)));
         }
     }
     private static int computeClassMinPriority(
@@ -147,8 +145,8 @@ public final class AutoInitializeManager {
         }
         List<Method> targetMethods = classMethodsMap.get(targetClass);
         if (targetMethods == null || targetMethods.isEmpty()) {
-            classMinPriorityCache.put(targetClass, 1000);
-            return 1000;
+            classMinPriorityCache.put(targetClass, DEFAULT_PRIORITY);
+            return DEFAULT_PRIORITY;
         }
         if (visitingSet.contains(targetClass)) {
             StringBuilder cyclePath = new StringBuilder();
@@ -162,7 +160,7 @@ public final class AutoInitializeManager {
             throw new IllegalStateException();
         }
         if (visitingStack.size() > MAXIMUM_DEPENDENCY_DEPTH) {
-            DragonTech.LOGGER.error("Exceeded maximum dependency depth ({}) while resolving @Location for class: {}", Integer.toString(MAXIMUM_DEPENDENCY_DEPTH), targetClass.getName());
+            DragonTech.LOGGER.error("Exceeded maximum dependency depth ({}) while resolving @Location for class: {}", MAXIMUM_DEPENDENCY_DEPTH, targetClass.getName());
             throw new IllegalStateException();
         }
         visitingStack.push(targetClass);
@@ -212,11 +210,12 @@ public final class AutoInitializeManager {
                 Class<?> targetClass = location.provideTo();
                 int targetMinPriority = computeClassMinPriority(targetClass, phase, classMethodsMap, computedPriorityMap, classMinPriorityCache, visitingStack, visitingSet);
                 priority = targetMinPriority - 1;
+                if (priority == Integer.MAX_VALUE) throw new IllegalStateException("Priority is smaller than -2147483647");
             } else {
-                priority = autoInit != null ? autoInit.priority().priority() : 1000;
+                priority = autoInit != null ? autoInit.priority().priority() : DEFAULT_PRIORITY;
             }
         } else {
-            priority = autoInit != null ? autoInit.priority().priority() : 1000;
+            priority = autoInit != null ? autoInit.priority().priority() : DEFAULT_PRIORITY;
         }
         computedPriorityMap.put(method, priority);
         return priority;

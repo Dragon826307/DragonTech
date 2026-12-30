@@ -2,18 +2,24 @@ package io.github.dragon826307.dragontech.api.config;
 
 import io.github.dragon826307.dragontech.api.text.BuiltText;
 import io.github.dragon826307.dragontech.api.text.TextBuilder;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import lombok.Getter;
-import org.apache.commons.lang3.ArrayUtils;
+import lombok.Synchronized;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 public abstract class AbstractConfigType<T> {
+    private static final AtomicInteger ID_GENERATOR = new AtomicInteger(1);
 
     @Getter
-    private final String ID;
+    private final int RUNTIME_ID;
+    @Getter
+    private final String KEY;
     private final Class<T> type;
     @Getter
     private final T defaultValue;
@@ -23,7 +29,6 @@ public abstract class AbstractConfigType<T> {
     @Getter
     private final BuiltText name;
     private final BuiltText description;
-    private final String category;
     private final ConfigParser<T> configParser;
     private final BuildAsCommand shouldBuild;
     private final InvalidReason invalidReason;
@@ -32,17 +37,21 @@ public abstract class AbstractConfigType<T> {
     @Getter
     private final ConfigProject.UpdateCommandTreeFlags updateCommandTreeFlag;
 
+    @Deprecated
     public abstract String typeName();
+    public static <S extends AbstractConfigType<T>, T> S register(AbstractConfigType<T> config) {
+        return ConfigProjectManager.register(config);
+    }
 
     protected AbstractConfigType(AbstractConfigBuilder<T, ?> builder) {
-        this.ID = builder.getID();
+        this.RUNTIME_ID = ID_GENERATOR.getAndIncrement();
+        this.KEY = builder.getKEY();
         this.type = builder.getType();
         this.defaultValue = builder.getDefaultValue();
         this.configValidator = builder.getConfigValidator();
         this.stringParser = builder.getStringParser();
         this.name = builder.getName();
         this.description = builder.getDescription();
-        this.category = builder.getCategory();
         this.configParser = builder.getConfigParser();
         this.shouldBuild = builder.getShouldBuild();
         this.invalidReason = builder.getInvalidReason();
@@ -85,11 +94,7 @@ public abstract class AbstractConfigType<T> {
     public BuiltText getDescription() {
         return description.parse();
     }
-    public String[] getCategory() {
-        if (category == null || category.isEmpty()) return ArrayUtils.EMPTY_STRING_ARRAY;
-        if (!category.contains("§")) return new String[]{category};
-        return category.split("§");
-    }
+
     public String parseConfigToString(@Nullable T configValue) {
         if (configValue == null) return null;
         return configParser.parseConfigToString(configValue);
@@ -103,7 +108,6 @@ public abstract class AbstractConfigType<T> {
     public void runPostProcessor() {
         postProcessor.run();
     }
-
     public static class InvalidReason {
         private BuiltText text;
         public InvalidReason set(Supplier<BuiltText> text) {

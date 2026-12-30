@@ -13,12 +13,7 @@ public class DragonTechServer implements DedicatedServerModInitializer {
     @Override
     public void onInitializeServer() {
         DragonTech.LOGGER.info("Initializing DragonTech Server...");
-        try {
-            Method trigger = AutoInitializeManager.class.getDeclaredMethod("trigger", InitializePhase.class, Object[].class);
-            trigger.setAccessible(true);
-            trigger.invoke(null, InitializePhase.ON_MOD_INIT_DEDICATED_SERVER, ArrayUtils.EMPTY_OBJECT_ARRAY);
-        } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException e) {
-            throw new RuntimeException(e);
-        }
+        AutoInitializeManager.scanAndRegister();
+        AutoInitializeManager.trigger(InitializePhase.ON_MOD_INIT_DEDICATED_SERVER);
     }
 }

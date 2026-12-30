@@ -13,7 +13,7 @@ import net.minecraft.network.PacketByteBuf;
 public final class ConfigValueArgumentSerializer implements ArgumentSerializer<ConfigValueArgumentType<?>, ConfigValueArgumentSerializer.Properties> {
     @Override
     public void writePacket(Properties properties, PacketByteBuf buf) {
-        buf.writeString(properties.config.getID());
+        buf.writeString(properties.config.getKEY());
     }
 
     @Override
@@ -23,7 +23,7 @@ public final class ConfigValueArgumentSerializer implements ArgumentSerializer<C
 
     @Override
     public void writeJson(Properties properties, JsonObject json) {
-        json.addProperty("config_name", properties.config.getID());
+        json.addProperty("config_name", properties.config.getKEY());
     }
 
     @Override

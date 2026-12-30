@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 public abstract class AbstractConfigBuilder<T, A extends AbstractConfigBuilder<T, A>> {
     public static final BuiltText DEFAULT_INVALID_REASON = TextBuilder.start().applyTranslatable(ServerTranslationUtil.getFullKey("invalid_reason"),true).setBold(true).setColor(Colors.ARGB.RED).build();
 
-    private final @Getter(AccessLevel.PACKAGE) String ID;
+    private final @Getter(AccessLevel.PACKAGE) String KEY;
     private final @Getter(AccessLevel.PACKAGE) Class<T> type;
     private final @Getter(AccessLevel.PACKAGE) T defaultValue;
     private final @Getter(AccessLevel.PACKAGE) AbstractConfigType.StringParser<String,@Nullable T> stringParser;
@@ -25,14 +25,13 @@ public abstract class AbstractConfigBuilder<T, A extends AbstractConfigBuilder<T
     private @Getter(AccessLevel.PACKAGE) AbstractConfigType.ConfigValidator<T> configValidator = (value, invalidReason) -> true;
     private @Getter(AccessLevel.PACKAGE) BuiltText name = TextBuilder.empty();
     private @Getter(AccessLevel.PACKAGE) BuiltText description = TextBuilder.empty();
-    private @Getter(AccessLevel.PACKAGE) String category = "";
     private @Getter(AccessLevel.PACKAGE) AbstractConfigType.ConfigParser<T> configParser = String::valueOf;
     private @Getter(AccessLevel.PACKAGE) AbstractConfigType.BuildAsCommand shouldBuild = () -> true;
     private @Getter(AccessLevel.PACKAGE) Supplier<List<String>> suggestionsSupplier = Collections::emptyList;
     private @Getter(AccessLevel.PACKAGE) Runnable postProcessor = () -> {};
     private @Getter(AccessLevel.PACKAGE) ConfigProject.UpdateCommandTreeFlags updateCommandTreeFlag = ConfigProject.UpdateCommandTreeFlags.NOTHING;
-    protected AbstractConfigBuilder(String id, Class<T> type, T defaultValue, AbstractConfigType.StringParser<String, @Nullable T> stringParser) {
-        ID = id;
+    protected AbstractConfigBuilder(String key, Class<T> type, T defaultValue, AbstractConfigType.StringParser<String, @Nullable T> stringParser) {
+        this.KEY = key;
         this.type = type;
         this.defaultValue = defaultValue;
         this.stringParser = stringParser;
@@ -54,11 +53,6 @@ public abstract class AbstractConfigBuilder<T, A extends AbstractConfigBuilder<T
     public A setDescription(BuiltText description) {
         if (description == null) return self();
         this.description = description;
-        return self();
-    }
-    public A setCategory(String category) {
-        if (category == null) return self();
-        this.category = category;
         return self();
     }
     public A setConfigParser(AbstractConfigType.ConfigParser<T> configParser) {

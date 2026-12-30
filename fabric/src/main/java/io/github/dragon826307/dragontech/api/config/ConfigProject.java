@@ -19,11 +19,6 @@ public final class ConfigProject {
         public Client(ConfigBuilder.CommonConfigBuilder<T> builder) {
             super(builder);
         }
-        public static <T> Client<T> register(Client<T> config) {
-            REGISTRY.add(config);
-            return config;
-        }
-
         public static Client<?>[] values() {
             return REGISTRY.toArray(new Client[0]);
         }

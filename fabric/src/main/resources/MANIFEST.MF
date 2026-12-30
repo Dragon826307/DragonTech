@@ -1,0 +1,2 @@
+Premain-Class: io.github.dragon826307.dragontech.classrewriter.ClassVisitorHandler.ReplaceAgent
+Can-Retransform-Classes: true

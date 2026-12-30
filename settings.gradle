@@ -1,5 +1,4 @@
 pluginManagement {
-    includeBuild "plugins/gradle/constexpr"
     repositories {
         maven {
             name = 'Fabric'
@@ -10,6 +9,14 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'dragontech'
+rootProject.name = 'DragonTech'
+
 include 'fabric'
-include 'assistant'
+
+def libDir = file('assistants')
+if (libDir.exists() && libDir.isDirectory()) {
+    libDir.listFiles()
+        .findAll { dir -> dir.isDirectory() && !dir.name.startsWith('.') && dir.name != 'build' && (new File(dir, 'build.gradle').exists() || new File(dir, 'build.gradle.kts').exists()) }
+        .sort { it.name }
+        .each { dir -> include "assistants:${dir.name}" }
+}

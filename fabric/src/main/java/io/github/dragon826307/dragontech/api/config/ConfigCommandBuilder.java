@@ -31,13 +31,13 @@ public final class ConfigCommandBuilder {
     public static <S, T> LiteralArgumentBuilder<S> buildIn(LiteralArgumentBuilder<S> branchRoot, CommandFeedbackSender<S> feedbackSender , ConfigSetter<T> setter, ConfigGetter<T> getter, AbstractConfigType<?>[] configList) {
         for (AbstractConfigType<?> configProject : configList) {
             AbstractConfigType<T> typedConfigProject = (AbstractConfigType<T>) configProject;
-            LiteralArgumentBuilder<S> singleConfigNode = LiteralArgumentBuilder.<S>literal(typedConfigProject.getID()).executes(context -> {
+            LiteralArgumentBuilder<S> singleConfigNode = LiteralArgumentBuilder.<S>literal(typedConfigProject.getKEY()).executes(context -> {
                 TextBuilder hover = TextBuilder.start().apply("ID: ").setBold(true).setColor(Colors.ARGB.GOLDENROD);
-                TextBuilder root = TextBuilder.start().applyTranslatable(ServerTranslationUtil.getFullKey("name"),true).setHover(hover.apply(configProject.getID()).build()).setColor(Colors.ARGB.PURPLE_500).setBold(true);
+                TextBuilder root = TextBuilder.start().applyTranslatable(ServerTranslationUtil.getFullKey("name"),true).setHover(hover.apply(configProject.getKEY()).build()).setColor(Colors.ARGB.PURPLE_500).setBold(true);
                 if (!configProject.getName().isEmpty()) {
                     root.applyBuiltText(configProject.getName()).done();
                 } else {
-                    root.apply(configProject.getID()).setColor(Colors.ARGB.PURPLE_700);
+                    root.apply(configProject.getKEY()).setColor(Colors.ARGB.PURPLE_700);
                 }
                 feedbackSender.send(context.getSource(), root.build(), false);
                 if (!configProject.getDescription().isEmpty()) {
@@ -71,7 +71,7 @@ public final class ConfigCommandBuilder {
         boolean update = flag != ConfigProject.UpdateCommandTreeFlags.NOTHING && (flag != ConfigProject.UpdateCommandTreeFlags.IF_SUCCESS || success);
         if (success) {
             configProject.runPostProcessor();
-            feedbackSender.send(source, TextBuilder.start().applyTranslatable(ServerTranslationUtil.getFullKey("set_config_to"), true, configProject.parseConfigToString(newValue)).setHover(TextBuilder.start().apply("ID: ").setBold(true).setColor(Colors.ARGB.GOLDENROD).apply(configProject.getID()).build()).setColor(Colors.ARGB.DARKGREEN).build(),true);
+            feedbackSender.send(source, TextBuilder.start().applyTranslatable(ServerTranslationUtil.getFullKey("set_config_to"), true, configProject.parseConfigToString(newValue)).setHover(TextBuilder.start().apply("ID: ").setBold(true).setColor(Colors.ARGB.GOLDENROD).apply(configProject.getKEY()).build()).setColor(Colors.ARGB.DARKGREEN).build(),true);
             return 1;
         } else {
             feedbackSender.send(source, UNKNOW_ERR, update);

@@ -1,0 +1,10 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'io.github.dragon826307'
+version = '1'
+
+repositories {
+    mavenCentral()
+}

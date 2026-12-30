@@ -20,7 +20,6 @@ public final class ClientConfigProjectManager extends ConfigProjectManager {
         if (FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER) {
             throw new IllegalStateException("Cannot initialize ClientConfigManager on a physical Server!");
         }
-        register(ConfigProject.Client.values());
         loadToCacheFormFile(ConfigProject.Client.TYPE);
         try {
             Files.createDirectories(ROOT);

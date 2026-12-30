@@ -4,18 +4,13 @@ import groovy.json.JsonOutput
 plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 	id 'maven-publish'
-    id "constexpr-gradle-plugin"
 }
 
 version = "v" + project.mod_version.replaceAll("^v","")
 group = project.maven_group
 
 base {
-    archivesName = "dragontech"
-}
-
-constantExpression {
-    writeSlotMap.set(true)
+    archivesName = "DragonTech"
 }
 
 repositories {
@@ -43,8 +38,8 @@ dependencies {
     compileOnly "org.checkerframework:checker-util:4.2.1"
     compileOnly "org.projectlombok:lombok:1.18.48"
     annotationProcessor "org.projectlombok:lombok:1.18.48"
-    compileOnly project(":assistant")
-    annotationProcessor project(":assistant")
+    implementation "org.ow2.asm:asm:9.11.1"
+    implementation project(":assistants:inse")
 }
 
 afterEvaluate {

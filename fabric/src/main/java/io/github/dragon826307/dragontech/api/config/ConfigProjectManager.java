@@ -9,6 +9,7 @@ import io.github.dragon826307.dragontech.api.text.Colors;
 import io.github.dragon826307.dragontech.api.text.TextBuilder;
 import io.github.dragon826307.dragontech.command.ServerCommandHandler;
 import io.github.dragon826307.dragontech.util.ServerTranslationUtil;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import lombok.Synchronized;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -30,6 +31,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.StampedLock;
 import java.util.stream.Collectors;
 
 public class ConfigProjectManager {
@@ -37,6 +40,13 @@ public class ConfigProjectManager {
     private static final Map<String, ConcurrentHashMap<AbstractConfigType<?>, Object>> CACHE = new ConcurrentHashMap<>();
     protected static final Path ROOT = FabricLoader.getInstance().getGameDir().resolve(DragonTech.MOD_ID).resolve("config");
 
+    private static final AtomicInteger current_size = new AtomicInteger(0);
+    private static volatile int max_size = 32;
+    private static volatile Object[] value_cache = new Object[max_size];
+    private static volatile String[] key_cache = new String[max_size];
+    private static final Object2IntOpenHashMap<String> key_index = new Object2IntOpenHashMap<>(max_size);
+
+    private static final StampedLock LOCK = new StampedLock();
     private static final List<BooleanConsumer> ON_SAVE = new ArrayList<>();
     private static final AtomicBoolean IS_SAVING = new AtomicBoolean(false);
     private static final ScheduledExecutorService ASYNC_SAVE_EXECUTOR = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -45,16 +55,6 @@ public class ConfigProjectManager {
         return thread;
     });
 
-    public static <T extends AbstractConfigType<?>> void register(T[] type) {
-        if (type.length == 0) return;
-        String name = type[0].typeName();
-        if (!CACHE.containsKey(name)) CACHE.put(name, new ConcurrentHashMap<>());
-        Map<AbstractConfigType<?>, Object> map = CACHE.get(name);
-        for (AbstractConfigType<?> config : type) {
-            map.putIfAbsent(config, config.getDefaultValue());
-        }
-    }
-
     @AutoInitialize(phase = InitializePhase.ON_SERVER_STARTING, priority = @Location(provideTo = ServerCommandHandler.class))
     private static void init(){
         try {
@@ -62,8 +62,6 @@ public class ConfigProjectManager {
         }catch (IOException e){
             throw new RuntimeException(e);
         }
-        register(ConfigProject.Main.values());
-        register(ConfigProject.Auto.values());
         loadToCacheFormFile(ConfigProject.Main.TYPE);
         loadToCacheFormFile(ConfigProject.Auto.TYPE);
         ASYNC_SAVE_EXECUTOR.schedule(new Runnable() {
@@ -96,26 +94,50 @@ public class ConfigProjectManager {
         if (project == null) return null;
         Map<AbstractConfigType<?>, Object> map = CACHE.get(project.typeName());
         if (map == null) {
-            DragonTech.LOGGER.warn("The config cache map '{}' is null. Using '{}' default value '{}'",project.getClass().descriptorString(), project.getID(), String.valueOf(project.getDefaultValue()));
+            DragonTech.LOGGER.warn("The config cache map '{}' is null. Using '{}' default value '{}'",project.getClass().descriptorString(), project.getKEY(), String.valueOf(project.getDefaultValue()));
             return project.getDefaultValue();
         }
         Object value = map.get(project);
         return value != null ? (T) value : project.getDefaultValue();
     }
-
     public static <T> boolean setConfig(AbstractConfigType<T> project,T value) {
         if (project == null || value == null) return false;
-        Map<AbstractConfigType<?>, Object> map = CACHE.get(project.typeName());
-        if (map == null) {
-            DragonTech.LOGGER.warn("Failed to set config '{}' because config cache map '{}' is null", project.getID(), project.getClass().descriptorString());
-            return false;
-        }
-        if (project.isConfigValueValid(value)) {
-            map.put(project,value);
-            return true;
+        long stamp = LOCK.readLock();
+        try {
+            Map<AbstractConfigType<?>, Object> map = CACHE.get(project.typeName());
+            if (map == null) {
+                DragonTech.LOGGER.warn("Failed to set config '{}' because config cache map '{}' is null", project.getKEY(), project.getClass().descriptorString());
+                return false;
+            }
+            if (project.isConfigValueValid(value)) {
+                map.put(project,value);
+                return true;
+            }
+        } finally {
+            LOCK.unlockRead(stamp);
+
         }
         return false;
     }
+    @Synchronized
+    public static <S extends AbstractConfigType<T>, T> S register(AbstractConfigType<T> config) {
+
+        if (current_size.) {
+            long stamp = LOCK.writeLock();
+            try {
+                int new_size = max_size << 1;
+                value_cache = Arrays.copyOf(value_cache, new_size);
+                String[] new_key_cache = Arrays.copyOf(key_cache, new_size);
+                key_cache = new_key_cache;
+                key_index.ensureCapacity(new_size);
+                max_size = new_size;
+            } finally {
+                LOCK.unlockWrite(stamp);
+            }
+        }
+
+    }
+
     public static void trySaveAll(boolean feedback){
         if (ASYNC_SAVE_EXECUTOR.isShutdown() || IS_SAVING.compareAndSet(false, true)) {
             try {
@@ -143,22 +165,22 @@ public class ConfigProjectManager {
             Map<String,Object> value_map = ((Map<String,Object>) SerializationUtils.deserialize(raw)).entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (a, b) -> a, HashMap::new));
             entry.entrySet().stream()
                     .filter(abstractConfigTypeObjectEntry -> {
-                        String id = abstractConfigTypeObjectEntry.getKey().getID();
+                        String id = abstractConfigTypeObjectEntry.getKey().getKEY();
                         if (Objects.isNull(value_map.get(id))) {
                             DragonTech.LOGGER.warn("NULL config! project id: '{}'", id);
                             return false;
                         }
                         return true;
                     })
-                    .filter(abstractConfigTypeObjectEntry -> value_map.containsKey(abstractConfigTypeObjectEntry.getKey().getID()))
+                    .filter(abstractConfigTypeObjectEntry -> value_map.containsKey(abstractConfigTypeObjectEntry.getKey().getKEY()))
                     .filter(abstractConfigTypeObjectEntry -> {
-                        String id = abstractConfigTypeObjectEntry.getKey().getID();
+                        String id = abstractConfigTypeObjectEntry.getKey().getKEY();
                         Object value = value_map.get(id);
                         if (validateConfigValue(abstractConfigTypeObjectEntry.getKey(), value)) return true;
                         DragonTech.LOGGER.warn("Invalid config project value: '{}' with config project id: '{}'", value, id);
                         return false;
                     })
-                    .forEach(abstractConfigTypeObjectEntry -> entry.put(abstractConfigTypeObjectEntry.getKey(), value_map.get(abstractConfigTypeObjectEntry.getKey().getID())));
+                    .forEach(abstractConfigTypeObjectEntry -> entry.put(abstractConfigTypeObjectEntry.getKey(), value_map.get(abstractConfigTypeObjectEntry.getKey().getKEY())));
         }catch (Exception e){
             DragonTech.LOGGER.error("Failed to load config projects from {}",path,e);
             return;
@@ -205,7 +227,7 @@ public class ConfigProjectManager {
     private static Map<String,Object> copyALL(String type) {
         Map<AbstractConfigType<?>, Object> cache = CACHE.get(type);
         if (cache == null) return Collections.emptyMap();
-        return cache.entrySet().parallelStream().collect(Collectors.toMap(entry -> entry.getKey().getID(), Map.Entry::getValue, (k, v) -> k, HashMap::new));
+        return cache.entrySet().parallelStream().collect(Collectors.toMap(entry -> entry.getKey().getKEY(), Map.Entry::getValue, (k, v) -> k, HashMap::new));
     }
     private static void reverse(byte[] array) {
         if (array == null) return;
